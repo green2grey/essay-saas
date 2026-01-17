@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   Notion-like tokens
+   - Use HSL so Tailwind can consume via hsl(var(--token))
+   - Hex codes are documented in docs/ui/design-system.md
+   ========================================================= */
+
+:root {
+  /* Light theme */
+  --background: 0 0% 100%;
+  --surface: 60 9% 98%;     /* ~ #FAFAF9 */
+  --surface-2: 60 5% 96%;   /* ~ #F5F5F4 */
+
+  --foreground: 20 14% 10%; /* ~ #1C1917 */
+
+  --muted: 60 5% 96%;
+  --muted-foreground: 25 5% 34%; /* ~ #57534E */
+
+  --border: 24 6% 90%;      /* ~ #E7E5E4 */
+  --ring: 221 83% 53%;      /* ~ #2563EB */
+
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 60 5% 96%;
+  --secondary-foreground: 20 14% 10%;
+
+  --danger: 0 72% 51%;      /* ~ #DC2626 */
+  --danger-foreground: 0 0% 100%;
+
+  --success: 142 71% 35%;   /* ~ #16A34A */
+  --warning: 38 92% 50%;    /* ~ #F59E0B */
+
+  /* Density */
+  --row-height: 40px;
+  --cell-padding-x: 12px;
+  --cell-padding-y: 8px;
+}
+
+.dark {
+  --background: 24 10% 4%;   /* ~ #0B0A09 */
+  --surface: 24 10% 7%;      /* ~ #121110 */
+  --surface-2: 20 14% 10%;   /* ~ #1C1917 */
+
+  --foreground: 60 9% 98%;   /* ~ #FAFAF9 */
+
+  --muted: 20 14% 10%;
+  --muted-foreground: 24 6% 66%; /* ~ #A8A29E */
+
+  --border: 24 6% 16%;       /* ~ #292524 */
+  --ring: 213 94% 68%;       /* ~ #60A5FA */
+
+  --primary: 213 94% 68%;
+  --primary-foreground: 24 10% 4%;
+
+  --secondary: 20 14% 10%;
+  --secondary-foreground: 60 9% 98%;
+
+  --danger: 0 91% 71%;       /* ~ #F87171 */
+  --danger-foreground: 24 10% 4%;
+
+  --success: 142 76% 73%;    /* ~ #4ADE80 */
+  --warning: 45 96% 65%;     /* ~ #FBBF24 */
+}
+
+/* Density toggles (Notion-like) */
+body.compact {
+  --row-height: 36px;
+  --cell-padding-x: 10px;
+  --cell-padding-y: 6px;
+}
+
+body.comfortable {
+  --row-height: 44px;
+  --cell-padding-x: 14px;
+  --cell-padding-y: 10px;
+}
+
+@layer base {
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans text-sm;
+  }
+
+  a {
+    @apply text-primary hover:underline;
+  }
+}
+
+/* Minimal utility class for Notion-like subtle hover */
+@layer utilities {
+  .hover-surface:hover { background-color: hsl(var(--surface-2)); }
+}

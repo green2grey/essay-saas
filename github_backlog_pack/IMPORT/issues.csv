@@ -1,0 +1,1631 @@
+issue_key,title,body,labels,milestone
+P00-01,[P00-01] Initialize pnpm monorepo + turbo + strict TS + lint/format,"## Summary
+Create the TypeScript monorepo structure and baseline tooling. Keep repo always compilable and CI-green.
+
+## Phase
+P00
+
+## Labels
+ci, docs, contracts, automation
+
+## Depends on
+- (none)
+
+## Codex prompt
+```text
+Create a pnpm monorepo with apps/api, apps/workers, apps/web, packages/shared, packages/contracts, packages/db-app, packages/db-vector. Add turbo.json, root tsconfig, ESLint, Prettier. Add Makefile targets: bootstrap, typecheck, lint, test, ci. Ensure `pnpm -r typecheck` works.
+```
+
+## Acceptance criteria
+- [ ] Monorepo structure matches plans.md
+- [ ] TypeScript strict enabled
+- [ ] ESLint + Prettier configured
+- [ ] Makefile commands exist and pass locally
+
+## Verification
+- `make bootstrap`
+- `make typecheck`
+- `make lint`
+- `make test`
+- `make ci`
+
+","ci,docs,contracts,automation",P00
+P00-02,[P00-02] Local docker compose: app-db + vector-db (pgvector) + init DBs,"## Summary
+Provide local dev Postgres with two logical databases (or two containers). Vector DB must have pgvector enabled.
+
+## Phase
+P00
+
+## Labels
+db-app, db-vector, automation, qa
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Add docker-compose.yml that starts Postgres with pgvector. Ensure local dev creates two DBs: essay_app and essay_vector. Provide `make db-up` and `make db-down`. Add migrations runner and `make migrate-app` / `make migrate-vector` or a unified `make migrate` that applies correct migrations to each DB.
+```
+
+## Acceptance criteria
+- [ ] `APP_DB_URL` and `VECTOR_DB_URL` work locally
+- [ ] Vector DB has pgvector extension enabled
+- [ ] Local migrations can run for each DB
+
+## Verification
+- `make db-up`
+- `make migrate`
+- `make test`
+
+","db-app,db-vector,automation,qa",P00
+P00-03,[P00-03] Baseline API service (Fastify) with /health + request context,"## Summary
+Create Fastify API with /health and request-scoped auth context stub. Must support tenant scoping header in dev.
+
+## Phase
+P00
+
+## Labels
+api, docs, security
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Implement apps/api Fastify server with /health. Add auth middleware that reads x-tenant-id and x-user-id in dev. Add request context and error handler. Document in OpenAPI starter.
+```
+
+## Acceptance criteria
+- [ ] GET /health returns ok
+- [ ] Unauthorized without required headers (dev mode)
+
+## Verification
+- `pnpm -C apps/api dev`
+- `curl -s localhost:8080/health`
+
+","api,docs,security",P00
+P00-04,[P00-04] Baseline Temporal workers: connect + register task queues,"## Summary
+Create Temporal worker bootstrap that registers two task queues: ingest-tq and run-tq (can be separate workers or one worker with two processes).
+
+## Phase
+P00
+
+## Labels
+workflows, automation
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Implement apps/workers Temporal worker bootstrap. Register workflows for ingestion and run pipeline (stubs ok). Ensure worker starts with TEMPORAL_* env vars.
+```
+
+## Acceptance criteria
+- [ ] Worker boots successfully
+- [ ] Workflows are registered and importable
+
+## Verification
+- `pnpm -C apps/workers dev`
+
+","workflows,automation",P00
+P00-05,"[P00-05] Docs: ENV_VARS + core specs (artifact registry, retrieval policy, run events)","## Summary
+Commit and link the canonical specs: ENV_VARS, ARTIFACT_REGISTRY, RETRIEVAL_POLICY, RUN_EVENTS.
+
+## Phase
+P00
+
+## Labels
+docs, contracts
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Add docs/ENV_VARS.md, docs/ARTIFACT_REGISTRY.md, docs/RETRIEVAL_POLICY.md, docs/RUN_EVENTS.md and ensure CODEX.md references them. Add contracts zod schemas for retrieval policy and artifact registry validator.
+```
+
+## Acceptance criteria
+- [ ] Docs exist and are referenced from CODEX.md
+- [ ] Contracts package compiles and exports schemas
+
+## Verification
+- `pnpm -r typecheck`
+
+","docs,contracts",P00
+P01-01,[P01-01] Terraform module: GCS buckets uploads/extracted/artifacts,"## Summary
+Add Terraform resources for the three buckets with uniform access and lifecycle placeholders.
+
+## Phase
+P01
+
+## Labels
+infra, storage, docs
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Update infra/terraform to create buckets: uploads, extracted, artifacts. Output bucket names. Add variables: project_id, region, env.
+```
+
+## Acceptance criteria
+- [ ] Terraform files compile
+- [ ] Outputs include bucket names
+
+## Verification
+- `terraform -chdir=infra/terraform validate`
+
+","infra,storage,docs",P01
+P01-02,[P01-02] Terraform: Cloud SQL app-db + vector-db instances,"## Summary
+Provision two Cloud SQL Postgres instances (or one instance with two DBs, but separate connection strings). Vector must support pgvector.
+
+## Phase
+P01
+
+## Labels
+infra, db-app, db-vector
+
+## Depends on
+- P01-01
+
+## Codex prompt
+```text
+Create terraform resources for Cloud SQL Postgres. Decide: two instances or one instance with two databases; either is acceptable but outputs must provide APP_DB_URL and VECTOR_DB_URL compatible connection names/URLs. Document the choice in docs/DEPLOYMENT.md.
+```
+
+## Acceptance criteria
+- [ ] Terraform defines both DB endpoints
+- [ ] Vector DB has pgvector enabled or documented steps to enable
+
+## Verification
+- `terraform -chdir=infra/terraform validate`
+
+## Notes
+Cloud SQL may require enabling extensions; document pgvector enablement per Postgres version.
+
+","infra,db-app,db-vector",P01
+P01-03,[P01-03] Terraform: Cloud Run services + worker pools (api/web/worker-run/worker-ingest),"## Summary
+Provision Cloud Run services for web and api and worker pools for Temporal workers.
+
+## Phase
+P01
+
+## Labels
+infra, ci
+
+## Depends on
+- P01-01
+
+## Codex prompt
+```text
+Add Cloud Run v2 service resources for web and api, and Cloud Run worker pools (or services with min instances) for worker-run and worker-ingest. Ensure env vars are wired from Secret Manager or placeholders.
+```
+
+## Acceptance criteria
+- [ ] Terraform resources exist for 4 deployables
+- [ ] Outputs include api URL and web URL
+
+## Verification
+- `terraform -chdir=infra/terraform validate`
+
+","infra,ci",P01
+P01-04,[P01-04] CI/CD pipeline: build and deploy (dev env) skeleton,"## Summary
+Create a CI config that builds containers and (optionally) deploys to dev environment; at minimum run unit tests and typechecks.
+
+## Phase
+P01
+
+## Labels
+ci, infra, automation
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Add GitHub Actions workflow that runs make ci on PRs. Add optional deploy job guarded by branch main and secrets. Provide scripts for container build and tagging.
+```
+
+## Acceptance criteria
+- [ ] PR checks run make ci
+- [ ] Deploy job is present but safe (no secrets required to run checks)
+
+## Verification
+- `.github/workflows/ci.yml`
+
+","ci,infra,automation",P01
+P02-01,[P02-01] app-db migrations: tenants/users/memberships with RLS,"## Summary
+Create tenancy core schema and RLS helper function app_tenant_id().
+
+## Phase
+P02
+
+## Labels
+db-app, security, qa
+
+## Depends on
+- P00-02
+
+## Codex prompt
+```text
+Add migrations to app-db for tenants, users, memberships. Enable RLS and policies that restrict by app_tenant_id(). Add integration tests to confirm cross-tenant access denied.
+```
+
+## Acceptance criteria
+- [ ] RLS enabled on tenant-scoped tables
+- [ ] Cross-tenant test fails as expected
+
+## Verification
+- `make test`
+
+","db-app,security,qa",P02
+P02-02,[P02-02] app-db migrations: projects + retrieval_policy_json + view settings,"## Summary
+Implement projects table with settings and retrieval_policy_json. Add endpoints for CRUD projects.
+
+## Phase
+P02
+
+## Labels
+db-app, contracts, api
+
+## Depends on
+- P02-01
+
+## Codex prompt
+```text
+Add projects table migration with retrieval_policy_json JSONB default. Implement API endpoints: list/create/get/patch projects. Validate retrieval policy with RetrievalPolicySchema on write.
+```
+
+## Acceptance criteria
+- [ ] Project CRUD works
+- [ ] Invalid retrieval policy rejected
+
+## Verification
+- `make test`
+
+","db-app,contracts,api",P02
+P02-03,[P02-03] app-db migrations: sources + source_versions (object keys),"## Summary
+Model uploaded docs as sources + versions with GCS object keys (uploads/extracted/meta).
+
+## Phase
+P02
+
+## Labels
+db-app, storage, api
+
+## Depends on
+- P02-02
+
+## Codex prompt
+```text
+Add tables sources and source_versions (or adapt existing documents/document_versions) with uploads_object_key, extracted_object_key, extraction_meta_object_key. Add API: create source, initiate upload, finalize upload -> starts ingestion workflow.
+```
+
+## Acceptance criteria
+- [ ] Version row stores uploads_object_key
+- [ ] Finalize triggers ingestion workflow start
+
+## Verification
+- `make test`
+
+","db-app,storage,api",P02
+P02-04,[P02-04] app-db migrations: chunks metadata (byte offsets) + include flag,"## Summary
+Create chunks table storing byte offsets into extracted.txt rather than content.
+
+## Phase
+P02
+
+## Labels
+db-app, storage, retrieval
+
+## Depends on
+- P02-03
+
+## Codex prompt
+```text
+Add chunks table with start_byte/end_byte and metadata fields (page_start/page_end/section_path_json/include_in_retrieval). Ensure no content column exists. Add tests to verify schema and insertion.
+```
+
+## Acceptance criteria
+- [ ] No chunks.content column
+- [ ] Chunk rows insert with byte offsets
+
+## Verification
+- `make test`
+
+","db-app,storage,retrieval",P02
+P02-05,"[P02-05] app-db migrations: runs, run_steps, approvals, artifacts, run_events envelope","## Summary
+Add run system-of-record tables: runs, run_steps, approval_requests, artifacts, run_events with envelope fields and idempotency.
+
+## Phase
+P02
+
+## Labels
+db-app, api, workflows
+
+## Depends on
+- P02-02
+
+## Codex prompt
+```text
+Create migrations for runs and related tables. run_events must have seq + idempotency_key unique per run. Provide DB helpers for inserting events and artifacts.
+```
+
+## Acceptance criteria
+- [ ] Migrations apply cleanly
+- [ ] Event insert enforces unique seq and idempotency_key
+
+## Verification
+- `make test`
+
+","db-app,api,workflows",P02
+P03-01,[P03-01] ObjectStore: local + GCS adapters (uploads/extracted/artifacts),"## Summary
+Build a storage abstraction with local filesystem adapter and GCS adapter.
+
+## Phase
+P03
+
+## Labels
+storage, api, docs
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Implement packages/shared stores: ObjectStore interface and adapters for local and GCS. Support write/read and signed URL generation for uploads if desired.
+```
+
+## Acceptance criteria
+- [ ] Local adapter works for dev
+- [ ] GCS adapter compiles with placeholders
+
+## Verification
+- `make test`
+
+","storage,api,docs",P03
+P03-02,[P03-02] ExtractedStore: write extracted.txt + range-read chunk bytes,"## Summary
+Implement ExtractedStore that writes normalized UTF-8 extracted text and reads byte ranges.
+
+## Phase
+P03
+
+## Labels
+storage, retrieval
+
+## Depends on
+- P03-01
+- P02-03
+
+## Codex prompt
+```text
+Implement ExtractedStore per docs/CHUNK_STORAGE.md. Ensure readChunkText reads [start,end) bytes and returns UTF-8 string. Add tests for off-by-one correctness.
+```
+
+## Acceptance criteria
+- [ ] Range reads return expected substrings
+- [ ] Handles boundaries safely
+
+## Verification
+- `make test`
+
+","storage,retrieval",P03
+P03-03,[P03-03] ArtifactStore: registry validation + immutable versions,"## Summary
+Implement artifact storage with strict key registry and immutable writes.
+
+## Phase
+P03
+
+## Labels
+storage, contracts, db-app
+
+## Depends on
+- P02-05
+
+## Codex prompt
+```text
+Implement ArtifactStore that validates keys via validateArtifactKey(). Store artifacts in GCS artifacts bucket. In app-db artifacts table store logical_key, object_key, stage, version, content_type.
+```
+
+## Acceptance criteria
+- [ ] Unknown keys rejected
+- [ ] Writes are immutable (new version rather than overwrite)
+
+## Verification
+- `make test`
+
+","storage,contracts,db-app",P03
+P03-04,[P03-04] EventStore: envelope writer + SSE replay by seq,"## Summary
+Implement EventStore for run_events and SSE endpoint that replays from last seq.
+
+## Phase
+P03
+
+## Labels
+api, db-app, observability
+
+## Depends on
+- P02-05
+
+## Codex prompt
+```text
+Implement run event emitter used by workflows/activities. SSE endpoint should accept Last-Event-ID or ?sinceSeq to replay. Heartbeat every 15s.
+```
+
+## Acceptance criteria
+- [ ] Events conform to docs/RUN_EVENTS.md
+- [ ] SSE replays and resumes reliably
+
+## Verification
+- `make test`
+
+","api,db-app,observability",P03
+P04-01,[P04-01] vector-db migrations: chunk_embeddings (pgvector HNSW),"## Summary
+Create vector-db schema containing only chunk_embeddings and pgvector index.
+
+## Phase
+P04
+
+## Labels
+db-vector, retrieval
+
+## Depends on
+- P00-02
+
+## Codex prompt
+```text
+Create migrations for vector-db: enable extension vector, create chunk_embeddings table, HNSW index. Dimension must match selected embedding model or be made configurable.
+```
+
+## Acceptance criteria
+- [ ] Migrations apply
+- [ ] ANN index exists
+
+## Verification
+- `make test`
+
+","db-vector,retrieval",P04
+P04-02,[P04-02] VectorIndexPg: query topK + tenant/project filters,"## Summary
+Implement Pgvector VectorIndex that queries nearest neighbors for query embedding.
+
+## Phase
+P04
+
+## Labels
+retrieval, db-vector
+
+## Depends on
+- P04-01
+
+## Codex prompt
+```text
+Implement packages/retrieval VectorIndex interface with Pgvector implementation using VECTOR_DB_URL. Query must filter by tenant_id and project_id and return ordered chunk_ids + distances.
+```
+
+## Acceptance criteria
+- [ ] Returns deterministic results in tests
+- [ ] Filters applied correctly
+
+## Verification
+- `make test`
+
+","retrieval,db-vector",P04
+P05-01,[P05-01] Extraction: parse PDF/docx/text into normalized UTF-8 extracted.txt,"## Summary
+Implement extraction activity that produces normalized UTF-8 text and writes to extracted bucket.
+
+## Phase
+P05
+
+## Labels
+workflows, storage
+
+## Depends on
+- P03-01
+- P02-03
+
+## Codex prompt
+```text
+Implement Temporal ingestion activities: read raw upload from uploads bucket, extract to text, normalize to UTF-8, write to extracted bucket with object key `{sourceVersionId}/extracted.txt`. Store extracted_object_key in app-db.
+```
+
+## Acceptance criteria
+- [ ] Extracted object stored and referenced in app-db
+- [ ] Normalization consistent
+
+## Verification
+- `make test`
+
+","workflows,storage",P05
+P05-02,[P05-02] Chunker: compute byte offsets + metadata (page/section),"## Summary
+Chunk extracted.txt into byte ranges and store in app-db chunks table.
+
+## Phase
+P05
+
+## Labels
+workflows, db-app, storage
+
+## Depends on
+- P05-01
+- P02-04
+
+## Codex prompt
+```text
+Implement chunking activity that works on UTF-8 bytes. Produce chunk boundaries (start_byte/end_byte) and store chunk rows in app-db. Add include_in_retrieval default true.
+```
+
+## Acceptance criteria
+- [ ] Chunks stored with correct offsets
+- [ ] No chunk text stored in DB
+
+## Verification
+- `make test`
+
+","workflows,db-app,storage",P05
+P05-03,[P05-03] Embedder: read chunk bytes from GCS and create embeddings,"## Summary
+Compute embeddings for each chunk by range-reading extracted.txt.
+
+## Phase
+P05
+
+## Labels
+workflows, retrieval, storage, db-vector
+
+## Depends on
+- P05-02
+- P04-01
+
+## Codex prompt
+```text
+Implement embedding provider interface: fake + Vertex stub. For each chunk, range-read from extracted.txt and compute embedding. Upsert into vector-db chunk_embeddings.
+```
+
+## Acceptance criteria
+- [ ] Embeddings written for all chunks
+- [ ] Batching and retries implemented
+
+## Verification
+- `make test`
+
+","workflows,retrieval,storage,db-vector",P05
+P05-04,[P05-04] Ingestion workflow orchestration + status events,"## Summary
+Implement DocumentIngestionWorkflow with progress events and robust retries.
+
+## Phase
+P05
+
+## Labels
+workflows, api, observability
+
+## Depends on
+- P05-01
+- P05-02
+- P05-03
+- P03-04
+
+## Codex prompt
+```text
+Implement Temporal ingestion workflow that calls extract->chunk->embed->index. Emit run-style events or doc events for UI (PROCESSING/READY/FAILED). Update source_version status in app-db.
+```
+
+## Acceptance criteria
+- [ ] Status transitions visible via API
+- [ ] Failures recorded and retriable
+
+## Verification
+- `make test`
+
+","workflows,api,observability",P05
+P06-01,[P06-01] Hydrator: vector-db results → app-db offsets → GCS range-read,"## Summary
+Implement retrieval hydration path and return snippet text + citations.
+
+## Phase
+P06
+
+## Labels
+retrieval, storage, db-app, db-vector
+
+## Depends on
+- P04-02
+- P03-02
+
+## Codex prompt
+```text
+Implement retrieval module: query vector-db for chunk_ids, fetch chunk offsets + source_version_id from app-db, fetch extracted_object_key, then range-read to hydrate snippet. Return citations including byte range and source_version_id.
+```
+
+## Acceptance criteria
+- [ ] Hydrated snippets match stored byte ranges
+- [ ] Citations include provenance fields
+
+## Verification
+- `make test`
+
+","retrieval,storage,db-app,db-vector",P06
+P06-02,[P06-02] Retrieval reports: evidence pack + retrieval report + coverage report,"## Summary
+Generate structured retrieval artifacts used by run workflow and UI.
+
+## Phase
+P06
+
+## Labels
+retrieval, contracts, docs
+
+## Depends on
+- P06-01
+
+## Codex prompt
+```text
+Implement functions to build evidence_pack (snippets + citations), retrieval_report (queries, topK, scores), coverage_report (coverage score, diversity, contradictions). Ensure artifact keys match registry and support iter:N suffix.
+```
+
+## Acceptance criteria
+- [ ] Artifacts created with registered keys
+- [ ] Coverage score computed and stable
+
+## Verification
+- `make test`
+
+","retrieval,contracts,docs",P06
+P07-01,[P07-01] Plan stage: outline + retrieval plan artifacts,"## Summary
+Implement plan stage that outputs outline and retrieval plan and writes artifacts using registry.
+
+## Phase
+P07
+
+## Labels
+workflows, contracts, retrieval
+
+## Depends on
+- P02-05
+- P06-02
+
+## Codex prompt
+```text
+Implement plan activity that produces outline and retrieval requirements. Write artifacts: plan/outline, plan/retrieval_plan, plan/plan_summary.
+```
+
+## Acceptance criteria
+- [ ] Plan artifacts written and validated
+- [ ] Inputs artifacts written at run start
+
+## Verification
+- `make test`
+
+","workflows,contracts,retrieval",P07
+P07-02,[P07-02] Retrieve loop: governed by RetrievalPolicy + decision gate,"## Summary
+Implement retrieval loop per docs/RETRIEVAL_POLICY.md, with coverage evaluation and iteration caps.
+
+## Phase
+P07
+
+## Labels
+workflows, retrieval, contracts
+
+## Depends on
+- P07-01
+
+## Codex prompt
+```text
+Implement retrieve stage loop. After each iter write: retrieve/evidence_pack/iter:N and retrieve/retrieval_report/iter:N. Evaluate coverage. If policy requires approval, create approval request and block workflow.
+```
+
+## Acceptance criteria
+- [ ] Loop stops on coverage or max iters
+- [ ] Artifacts per iter use correct keys
+
+## Verification
+- `make test`
+
+","workflows,retrieval,contracts",P07
+P07-03,[P07-03] Draft stage: generate draft from plan + evidence,"## Summary
+Implement draft stage and write draft artifact.
+
+## Phase
+P07
+
+## Labels
+workflows, contracts, storage
+
+## Depends on
+- P07-02
+
+## Codex prompt
+```text
+Implement draft activity using LLM provider abstraction (fake for tests). Write artifact draft/draft and optional restricted draft/claim_map if needed.
+```
+
+## Acceptance criteria
+- [ ] Draft artifact written
+- [ ] Citations referenced in draft output
+
+## Verification
+- `make test`
+
+","workflows,contracts,storage",P07
+P07-04,[P07-04] Critique stage: critique + revision plan (JSON validated),"## Summary
+Implement critique stage producing critique and revision plan artifacts.
+
+## Phase
+P07
+
+## Labels
+workflows, contracts, qa
+
+## Depends on
+- P07-03
+
+## Codex prompt
+```text
+Implement critique activity that outputs critique markdown and revision plan. Validate structured outputs against schema if applicable. Write artifacts critique/critique and critique/revision_plan.
+```
+
+## Acceptance criteria
+- [ ] Critique artifacts written
+- [ ] Validation rejects malformed critique outputs
+
+## Verification
+- `make test`
+
+","workflows,contracts,qa",P07
+P07-05,[P07-05] Revise + Finalize stages: final output + run summary + disclosure on gaps,"## Summary
+Implement revise stage producing final markdown and finalize summary including evidence gap disclosure if coverage insufficient.
+
+## Phase
+P07
+
+## Labels
+workflows, contracts, docs
+
+## Depends on
+- P07-04
+
+## Codex prompt
+```text
+Implement revise and finalize activities. Write revise/final, revise/change_summary (optional), finalize/run_summary. If coverage < threshold, include explicit disclosure block in final.
+```
+
+## Acceptance criteria
+- [ ] Final artifact written
+- [ ] Run summary artifact written
+
+## Verification
+- `make test`
+
+","workflows,contracts,docs",P07
+P08-01,[P08-01] Approval requests: app-db table + API endpoints + UI hooks,"## Summary
+Implement approval_requests persistence and API endpoints to list and decide approvals.
+
+## Phase
+P08
+
+## Labels
+api, db-app, workflows, ui
+
+## Depends on
+- P02-05
+
+## Codex prompt
+```text
+Implement endpoints: GET /v1/approvals (filters), GET /v1/approvals/:id, POST /v1/approvals/:id/decision. Decision must signal Temporal workflow approvalDecision signal.
+```
+
+## Acceptance criteria
+- [ ] Decisions update DB and signal workflow
+- [ ] Approvals list is tenant-scoped
+
+## Verification
+- `make test`
+
+","api,db-app,workflows,ui",P08
+P08-02,[P08-02] Temporal approval signal pattern in workflow (condition wait 30 days),"## Summary
+Ensure workflow blocks on approval when policy demands it and resumes on signal.
+
+## Phase
+P08
+
+## Labels
+workflows, qa
+
+## Depends on
+- P08-01
+- P07-02
+
+## Codex prompt
+```text
+Use defineSignal + setHandler + condition(() => pending.approvalId===id, '30 days'). Emit run.blocked and approval.resolved events.
+```
+
+## Acceptance criteria
+- [ ] Workflow blocks and resumes correctly
+- [ ] Denied approval proceeds with disclosure
+
+## Verification
+- `make test`
+
+","workflows,qa",P08
+P08-03,[P08-03] Run events envelope: idempotency + correlationId + seq,"## Summary
+Implement full event envelope and enforce uniqueness by run_id + seq and idempotency_key.
+
+## Phase
+P08
+
+## Labels
+db-app, api, observability
+
+## Depends on
+- P03-04
+
+## Codex prompt
+```text
+Update event emitter to generate eventId, correlationId, idempotencyKey, seq. Persist in app-db. SSE should stream events in seq order and replay from seq.
+```
+
+## Acceptance criteria
+- [ ] Events match docs/RUN_EVENTS.md
+- [ ] Idempotency prevents duplicates on retry
+
+## Verification
+- `make test`
+
+","db-app,api,observability",P08
+P09-01,[P09-01] Notion shell + tokens + AppShell + sidebar/topbar/right drawer,"## Summary
+Implement Notion-like chrome using design-system tokens and Tailwind/shadcn.
+
+## Phase
+P09
+
+## Labels
+ui, notion
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Implement Next.js AppShell, PageHeader, PropertiesGrid, RightDrawer, theming and density toggles per docs/ui/design-system.md and component-specs.md.
+```
+
+## Acceptance criteria
+- [ ] Shell renders, theme works
+- [ ] No hardcoded hex in components
+
+## Verification
+- `make test-e2e`
+
+","ui,notion",P09
+P09-02,[P09-02] Database pages: Projects/Documents/Runs/Approvals tables (spec-driven),"## Summary
+Implement Notion-like database table views using docs/ui/database-specs.json.
+
+## Phase
+P09
+
+## Labels
+ui, notion
+
+## Depends on
+- P09-01
+
+## Codex prompt
+```text
+Build DatabaseTableView using TanStack Table + virtualization. Use spec file to define columns. Support search/sort/filter in URL.
+```
+
+## Acceptance criteria
+- [ ] 4 database pages render tables
+- [ ] Virtualization works for 10k rows
+
+## Verification
+- `make test-e2e`
+
+","ui,notion",P09
+P09-03,[P09-03] Object pages: Project/Document/Run/Approval pages with PropertiesGrid,"## Summary
+Implement object pages with header + properties + body; project page embeds docs/runs tables.
+
+## Phase
+P09
+
+## Labels
+ui, notion, api
+
+## Depends on
+- P09-02
+
+## Codex prompt
+```text
+Implement routes /projects/:id, /documents/:id, /runs/:id, /approvals/:id. Use PropertiesGrid and allow inline editing via PATCH endpoints.
+```
+
+## Acceptance criteria
+- [ ] Inline editing works
+- [ ] Project page embeds tables
+
+## Verification
+- `make test-e2e`
+
+","ui,notion,api",P09
+P09-04,[P09-04] Run viewer: timeline + artifact tabs + SSE live updates + drawer panels,"## Summary
+Implement run viewer UI with live updates from SSE, showing draft/critique/final and citations in drawer.
+
+## Phase
+P09
+
+## Labels
+ui, api, notion
+
+## Depends on
+- P08-03
+- P09-03
+
+## Codex prompt
+```text
+Implement RunTimeline, ArtifactTabs, MarkdownRenderer, CritiqueRenderer, and useSSE hook. Drawer panels: Citations, Chunks, Trace, Approvals.
+```
+
+## Acceptance criteria
+- [ ] Run page updates live
+- [ ] Final artifact visible when run completes
+
+## Verification
+- `make test-e2e`
+
+","ui,api,notion",P09
+P09-05,[P09-05] Command palette (cmdk): jump to pages + create actions,"## Summary
+Implement Cmd/Ctrl+K command palette with search and actions.
+
+## Phase
+P09
+
+## Labels
+ui, notion
+
+## Depends on
+- P09-01
+
+## Codex prompt
+```text
+Add cmdk palette with keyboard shortcuts and global search integration. Actions: new project, upload doc, new run, approvals.
+```
+
+## Acceptance criteria
+- [ ] Palette opens and navigates
+- [ ] Keyboard navigation works
+
+## Verification
+- `make test-e2e`
+
+","ui,notion",P09
+P10-01,[P10-01] Saved views persistence (backend + UI + pinned sidebar),"## Summary
+Persist Notion-like saved views and allow pinning/defaults.
+
+## Phase
+P10
+
+## Labels
+ui, api, db-app, notion
+
+## Depends on
+- P09-02
+
+## Codex prompt
+```text
+Add saved_views table and endpoints. UI: SavedViewsMenu, pin views to sidebar, set default. URL override rules apply.
+```
+
+## Acceptance criteria
+- [ ] Views persist and can be pinned
+- [ ] Default view loads on refresh
+
+## Verification
+- `make test-e2e`
+
+","ui,api,db-app,notion",P10
+P10-02,"[P10-02] Advanced property types: multi-select, people, date, relation, rollups","## Summary
+Upgrade PropertiesGrid to support Notion-like property types and editors.
+
+## Phase
+P10
+
+## Labels
+ui, api, notion
+
+## Depends on
+- P09-03
+
+## Codex prompt
+```text
+Implement editors and needed endpoints: members list, global search. Ensure optimistic updates and validation.
+```
+
+## Acceptance criteria
+- [ ] All property types work
+- [ ] Rollups are read-only
+
+## Verification
+- `make test-e2e`
+
+","ui,api,notion",P10
+P10-03,"[P10-03] Blocks engine for Project pages (embed dbs, editor, latest output)","## Summary
+Implement block system so Project page behaves as Notion dashboard.
+
+## Phase
+P10
+
+## Labels
+ui, api, db-app, notion
+
+## Depends on
+- P10-01
+
+## Codex prompt
+```text
+Add page_blocks table and endpoints. UI renders blocks with move up/down, delete, add block. Implement block types: database, editor, run_output, metrics, divider, callout.
+```
+
+## Acceptance criteria
+- [ ] Blocks persist and reorder
+- [ ] Latest run output block renders final
+
+## Verification
+- `make test-e2e`
+
+","ui,api,db-app,notion",P10
+P11-01,[P11-01] Integration test harness: app-db + vector-db + Temporal test env,"## Summary
+Create integration test harness to run DBs and Temporal tests in CI.
+
+## Phase
+P11
+
+## Labels
+qa, db-app, db-vector, workflows
+
+## Depends on
+- P00-02
+
+## Codex prompt
+```text
+Add test setup that spins up Postgres with two DBs and runs migrations. Add Temporal test server or mocked activities for workflow tests. Ensure make test runs in CI.
+```
+
+## Acceptance criteria
+- [ ] Tests run in CI reliably
+- [ ] Workflow determinism tests included
+
+## Verification
+- `make ci`
+
+","qa,db-app,db-vector,workflows",P11
+P11-02,[P11-02] Observability: structured logs + correlationId propagation,"## Summary
+Propagate correlationId across API, workflows, activities, and event envelope.
+
+## Phase
+P11
+
+## Labels
+observability, api, workflows
+
+## Depends on
+- P08-03
+
+## Codex prompt
+```text
+Implement structured logging fields: tenantId/projectId/runId/correlationId. Ensure all events include correlationId and idempotencyKey.
+```
+
+## Acceptance criteria
+- [ ] Logs contain consistent fields
+- [ ] CorrelationId appears across components
+
+## Verification
+- `make test`
+
+","observability,api,workflows",P11
+P11-03,[P11-03] Regression harness: golden runs + rubric scoring (offline),"## Summary
+Add a regression harness to rerun fixed prompts and compare outputs / rubric scores.
+
+## Phase
+P11
+
+## Labels
+qa, docs, contracts
+
+## Depends on
+- P07-05
+
+## Codex prompt
+```text
+Implement tools/regress that runs fake or real providers (flag) and outputs JSON report with diffs and scores. Add docs for adding cases.
+```
+
+## Acceptance criteria
+- [ ] Harness produces report
+- [ ] CI can run harness in fake mode
+
+## Verification
+- `make ci`
+
+","qa,docs,contracts",P11
+P12-01,[P12-01] VectorIndex interface: Vertex Vector Search adapter stub,"## Summary
+Add Vertex Vector Search adapter behind VectorIndex interface (stubbed client ok).
+
+## Phase
+P12
+
+## Labels
+retrieval, infra, db-vector
+
+## Depends on
+- P04-02
+
+## Codex prompt
+```text
+Implement VertexVectorSearchIndex class with same query() contract. Keep chunk_id as datapoint id. Add config and feature flag per project.
+```
+
+## Acceptance criteria
+- [ ] Adapter compiles and matches interface
+- [ ] Feature flag selects backend
+
+## Verification
+- `make test`
+
+","retrieval,infra,db-vector",P12
+P12-02,[P12-02] Dual-write embeddings during ingestion (feature-flagged) + backfill tool,"## Summary
+During migration, dual-write embeddings to Vertex index; add a backfill script for existing chunks.
+
+## Phase
+P12
+
+## Labels
+workflows, retrieval, automation
+
+## Depends on
+- P12-01
+- P05-03
+
+## Codex prompt
+```text
+Implement dual-write in ingestion activity behind flag. Add tools/backfill-vertex to read embeddings from vector-db and upsert into Vertex index. Add dry-run mode.
+```
+
+## Acceptance criteria
+- [ ] Dual-write can be toggled
+- [ ] Backfill tool runs in dry-run
+
+## Verification
+- `make test`
+
+","workflows,retrieval,automation",P12
+P12-03,[P12-03] Shadow query mode: compare pgvector vs Vertex results,"## Summary
+Implement shadow retrieval that queries both backends and logs overlap@k metrics.
+
+## Phase
+P12
+
+## Labels
+retrieval, qa
+
+## Depends on
+- P12-01
+
+## Codex prompt
+```text
+Implement a shadow mode that runs both backends and computes overlap and latency; do not change user output. Log metrics for analysis.
+```
+
+## Acceptance criteria
+- [ ] Overlap metrics logged
+- [ ] No user-visible behavior change
+
+## Verification
+- `make test`
+
+","retrieval,qa",P12
+P00-06,[P00-06] OpenAPI + API_CONTRACTS doc + request/response schemas,"## Summary
+Lock the API surface early with OpenAPI and contract docs for key endpoints.
+
+## Phase
+P00
+
+## Labels
+api, docs, contracts
+
+## Depends on
+- P00-03
+
+## Codex prompt
+```text
+Create openapi/openapi.yaml covering: projects CRUD, sources upload/finalize, runs create/status/artifacts, approvals list/decision, SSE events. Add docs/API_CONTRACTS.md summarizing auth headers and envelope types.
+```
+
+## Acceptance criteria
+- [ ] OpenAPI file exists and is updated
+- [ ] Docs describe auth and envelope
+
+## Verification
+- `make ci`
+
+","api,docs,contracts",P00
+P01-05,[P01-05] Terraform: Secret Manager + IAM bindings for Cloud Run + DB access,"## Summary
+Provision Secret Manager secrets and IAM permissions for Cloud Run services/workers to access buckets and DB.
+
+## Phase
+P01
+
+## Labels
+infra, security
+
+## Depends on
+- P01-02
+- P01-03
+
+## Codex prompt
+```text
+Add Secret Manager resources for APP_DB_URL, VECTOR_DB_URL, Temporal credentials, provider keys. Bind Cloud Run service accounts to Secret Accessor and Storage Object Admin (scoped) and Cloud SQL Client.
+```
+
+## Acceptance criteria
+- [ ] Terraform defines secrets and IAM bindings
+- [ ] Docs list required secrets
+
+## Verification
+- `terraform -chdir=infra/terraform validate`
+
+","infra,security",P01
+P01-06,[P01-06] CI/CD: Workload Identity Federation (WIF) for GitHub Actions,"## Summary
+Allow GitHub Actions to deploy to GCP without long-lived keys using WIF.
+
+## Phase
+P01
+
+## Labels
+ci, infra, security
+
+## Depends on
+- P01-05
+
+## Codex prompt
+```text
+Implement WIF setup docs and Terraform resources (if desired) for GitHub Actions OIDC → GCP. Update CI workflow to authenticate using WIF for deploy steps.
+```
+
+## Acceptance criteria
+- [ ] WIF documented and wired
+- [ ] CI deploy can authenticate without static keys
+
+## Verification
+- `.github/workflows/ci.yml`
+
+","ci,infra,security",P01
+P02-06,[P02-06] Auth: JWT verification + membership authorization helpers,"## Summary
+Replace dev header auth with JWT verification and membership checks.
+
+## Phase
+P02
+
+## Labels
+api, security, db-app
+
+## Depends on
+- P02-01
+
+## Codex prompt
+```text
+Implement JWT verification middleware and membership lookup in app-db. Provide helpers: requireRole(owner/admin/member), requireProjectAccess(projectId). Add tests for forbidden access.
+```
+
+## Acceptance criteria
+- [ ] JWT auth middleware exists
+- [ ] Access checks deny cross-tenant and unauthorized roles
+
+## Verification
+- `make test`
+
+","api,security,db-app",P02
+P02-07,[P02-07] Audit log: schema + write helpers + admin list endpoint,"## Summary
+Add audit_log table and helper to record security-relevant actions.
+
+## Phase
+P02
+
+## Labels
+db-app, api, observability, security
+
+## Depends on
+- P02-05
+
+## Codex prompt
+```text
+Create audit_log table (tenant_id, actor, action, entity_type, entity_id, payload, ts). Add helper to write audit events for doc upload, run created, approval resolved, external search used.
+```
+
+## Acceptance criteria
+- [ ] Audit events written for key actions
+- [ ] Admin endpoint can list audit events
+
+## Verification
+- `make test`
+
+","db-app,api,observability,security",P02
+P03-05,[P03-05] Uploads: signed URL flow + finalize endpoint (GCS),"## Summary
+Implement signed upload URLs to uploads bucket and finalize to start ingestion.
+
+## Phase
+P03
+
+## Labels
+api, storage, security
+
+## Depends on
+- P03-01
+- P02-03
+
+## Codex prompt
+```text
+Implement API endpoints: POST /v1/sources/:id/versions (init), POST /v1/source-versions/:id/upload-url, POST /v1/source-versions/:id/finalize. Finalize verifies object exists and starts ingestion workflow.
+```
+
+## Acceptance criteria
+- [ ] Signed URL generation works (or stubbed for dev)
+- [ ] Finalize triggers ingestion and records uploads_object_key
+
+## Verification
+- `make test`
+
+","api,storage,security",P03
+P03-06,[P03-06] Artifacts: versioning rules + content-type + download endpoint,"## Summary
+Expose artifacts via API with versioning, content-type, and safe download URLs.
+
+## Phase
+P03
+
+## Labels
+api, storage, db-app
+
+## Depends on
+- P03-03
+- P02-05
+
+## Codex prompt
+```text
+Implement artifacts table fields: logical_key, stage, version, content_type, object_key. Add API: GET /v1/runs/:id/artifacts (list) and GET /v1/runs/:id/artifacts/:logicalKey (latest). Provide signed download URL or proxy endpoint.
+```
+
+## Acceptance criteria
+- [ ] Artifacts list returns registered keys only
+- [ ] Download returns correct content-type
+
+## Verification
+- `make test`
+
+","api,storage,db-app",P03
+P04-03,[P04-03] Vector DB hygiene: rebuild/reindex tool + vacuum guidance,"## Summary
+Add tooling and docs to rebuild the vector index from app-db + extracted text.
+
+## Phase
+P04
+
+## Labels
+db-vector, automation, docs
+
+## Depends on
+- P04-01
+
+## Codex prompt
+```text
+Create tools/rebuild-vector-index that reads chunks from app-db and embeddings provider and repopulates vector-db. Add docs on reindex strategy and vacuum/analyze guidance.
+```
+
+## Acceptance criteria
+- [ ] Tool exists (dry-run mode supported)
+- [ ] Docs explain rebuild procedure
+
+## Verification
+- `make ci`
+
+","db-vector,automation,docs",P04
+P05-05,[P05-05] Ingestion dedupe: skip re-embedding unchanged extracted text,"## Summary
+Avoid unnecessary embedding work by hashing extracted text and chunk plan.
+
+## Phase
+P05
+
+## Labels
+workflows, db-app, db-vector
+
+## Depends on
+- P05-01
+
+## Codex prompt
+```text
+Store extraction hash and chunking config hash on source_version. If identical to prior version, reuse chunk offsets and/or embeddings (if policy allows). Implement minimal dedupe logic.
+```
+
+## Acceptance criteria
+- [ ] Dedupe prevents duplicate embeddings when unchanged
+- [ ] Behavior is deterministic and logged
+
+## Verification
+- `make test`
+
+","workflows,db-app,db-vector",P05
+P06-03,[P06-03] Citations UX contract: stable citation ids + snippet highlighting hooks,"## Summary
+Define citation id format and provide snippet highlighting capability in UI.
+
+## Phase
+P06
+
+## Labels
+retrieval, ui, contracts
+
+## Depends on
+- P06-01
+
+## Codex prompt
+```text
+Define citation object schema: citationId, chunkId, sourceVersionId, startByte,endByte, score. Provide utilities to map citations to inline markers and highlight snippet ranges in markdown renderer.
+```
+
+## Acceptance criteria
+- [ ] Citations schema documented
+- [ ] UI can render citations list and highlight selection
+
+## Verification
+- `make test`
+
+","retrieval,ui,contracts",P06
+P07-06,[P07-06] LLM provider abstraction + cost accounting + maxRunCostUsd enforcement,"## Summary
+Add LLM provider interface (fake + Vertex/OpenAI stubs) and cost tracking per run.
+
+## Phase
+P07
+
+## Labels
+workflows, contracts, observability
+
+## Depends on
+- P07-01
+
+## Codex prompt
+```text
+Implement LLM provider interface with token counts and estimated cost. Persist run.cost_usd and enforce RetrievalPolicy.budgets.maxRunCostUsd by aborting gracefully with run.failed event and summary artifact.
+```
+
+## Acceptance criteria
+- [ ] Cost tracked on runs
+- [ ] Max cost enforcement works
+
+## Verification
+- `make test`
+
+","workflows,contracts,observability",P07
+P08-04,[P08-04] SSE client resume: Last-Event-ID + backfill from DB,"## Summary
+Ensure SSE can reconnect and resume without losing events.
+
+## Phase
+P08
+
+## Labels
+api, observability, ui
+
+## Depends on
+- P03-04
+
+## Codex prompt
+```text
+Implement SSE endpoint to accept Last-Event-ID or sinceSeq and replay events in order. UI useSSE should store last seq and reconnect with it.
+```
+
+## Acceptance criteria
+- [ ] Reconnect resumes without gaps
+- [ ] No duplicate events due to idempotencyKey
+
+## Verification
+- `make test-e2e`
+
+","api,observability,ui",P08
+P09-06,[P09-06] Document page UI: ingestion timeline + chunk preview + reindex,"## Summary
+Implement Document page with timeline and chunk preview interactions.
+
+## Phase
+P09
+
+## Labels
+ui, notion, api
+
+## Depends on
+- P09-03
+- P05-04
+
+## Codex prompt
+```text
+Document page shows ingestion steps with timestamps, latest status, chunk count, and a preview of top N chunks (hydrated from ExtractedStore). Provide Reindex action.
+```
+
+## Acceptance criteria
+- [ ] Timeline renders status changes
+- [ ] Chunk preview loads and displays snippets
+
+## Verification
+- `make test-e2e`
+
+","ui,notion,api",P09
+P09-07,[P09-07] Project page Retrieval Policy editor UI (form + JSON mode),"## Summary
+Add retrieval policy editor matching docs/ui/retrieval-policy-ui.md.
+
+## Phase
+P09
+
+## Labels
+ui, api, contracts, notion
+
+## Depends on
+- P02-02
+- P09-03
+
+## Codex prompt
+```text
+Implement Retrieval Policy panel with form fields and optional JSON mode. Validate on save with RetrievalPolicySchema and show inline errors.
+```
+
+## Acceptance criteria
+- [ ] Policy edits persist
+- [ ] Invalid config rejected with clear error
+
+## Verification
+- `make test-e2e`
+
+","ui,api,contracts,notion",P09
+P11-04,[P11-04] Security: dependency scanning + secret scanning + baseline headers,"## Summary
+Add automated security checks to CI and baseline security headers in API/web.
+
+## Phase
+P11
+
+## Labels
+security, ci, api
+
+## Depends on
+- P00-01
+
+## Codex prompt
+```text
+Add dependency vulnerability scan (e.g., npm audit or pnpm audit) and secret scanning workflow. Add security headers middleware in API (CSP basic, X-Content-Type-Options, etc.).
+```
+
+## Acceptance criteria
+- [ ] CI includes security scanning job
+- [ ] API adds baseline security headers
+
+## Verification
+- `make ci`
+
+","security,ci,api",P11
+P11-05,[P11-05] Rate limits + quotas: per-tenant request caps and run concurrency caps,"## Summary
+Implement rate limiting and quotas to prevent abuse and runaway cost.
+
+## Phase
+P11
+
+## Labels
+security, api, feature-flag, observability
+
+## Depends on
+- P02-05
+
+## Codex prompt
+```text
+Implement rate limiting middleware per tenant (in-memory dev + redis interface prod). Enforce per-tenant run concurrency and monthly budget caps.
+```
+
+## Acceptance criteria
+- [ ] Rate limits enforced
+- [ ] Quotas prevent excessive runs
+
+## Verification
+- `make test`
+
+","security,api,feature-flag,observability",P11

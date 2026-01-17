@@ -1,0 +1,172 @@
+{
+  "projects": {
+    "route": "/projects",
+    "primaryKey": "project_id",
+    "titleField": "name",
+    "columns": [
+      {
+        "key": "name",
+        "label": "Name",
+        "type": "text",
+        "width": 320
+      },
+      {
+        "key": "documents",
+        "label": "Docs",
+        "type": "number",
+        "width": 80
+      },
+      {
+        "key": "runs30d",
+        "label": "Runs (30d)",
+        "type": "number",
+        "width": 100
+      },
+      {
+        "key": "autonomyMode",
+        "label": "Mode",
+        "type": "select",
+        "width": 120
+      },
+      {
+        "key": "updated_at",
+        "label": "Updated",
+        "type": "datetime",
+        "width": 160
+      }
+    ],
+    "defaultSort": {
+      "key": "updated_at",
+      "dir": "desc"
+    }
+  },
+  "documents": {
+    "route": "/documents",
+    "primaryKey": "doc_id",
+    "titleField": "filename",
+    "columns": [
+      {
+        "key": "filename",
+        "label": "Doc",
+        "type": "text",
+        "width": 360
+      },
+      {
+        "key": "project",
+        "label": "Project",
+        "type": "ref",
+        "width": 220
+      },
+      {
+        "key": "status",
+        "label": "Status",
+        "type": "status",
+        "width": 120
+      },
+      {
+        "key": "chunks",
+        "label": "Chunks",
+        "type": "number",
+        "width": 90
+      },
+      {
+        "key": "indexed_at",
+        "label": "Indexed",
+        "type": "datetime",
+        "width": 160
+      }
+    ],
+    "defaultSort": {
+      "key": "indexed_at",
+      "dir": "desc"
+    }
+  },
+  "runs": {
+    "route": "/runs",
+    "primaryKey": "run_id",
+    "titleField": "title",
+    "columns": [
+      {
+        "key": "title",
+        "label": "Title",
+        "type": "text",
+        "width": 380
+      },
+      {
+        "key": "project",
+        "label": "Project",
+        "type": "ref",
+        "width": 200
+      },
+      {
+        "key": "status",
+        "label": "Status",
+        "type": "status",
+        "width": 120
+      },
+      {
+        "key": "mode",
+        "label": "Mode",
+        "type": "select",
+        "width": 120
+      },
+      {
+        "key": "cost",
+        "label": "Cost",
+        "type": "money",
+        "width": 90
+      },
+      {
+        "key": "created_at",
+        "label": "Created",
+        "type": "datetime",
+        "width": 160
+      }
+    ],
+    "defaultSort": {
+      "key": "created_at",
+      "dir": "desc"
+    }
+  },
+  "approvals": {
+    "route": "/approvals",
+    "primaryKey": "approval_id",
+    "titleField": "type",
+    "columns": [
+      {
+        "key": "type",
+        "label": "Type",
+        "type": "select",
+        "width": 160
+      },
+      {
+        "key": "run",
+        "label": "Run",
+        "type": "ref",
+        "width": 260
+      },
+      {
+        "key": "project",
+        "label": "Project",
+        "type": "ref",
+        "width": 200
+      },
+      {
+        "key": "status",
+        "label": "Status",
+        "type": "status",
+        "width": 120
+      },
+      {
+        "key": "created_at",
+        "label": "Created",
+        "type": "datetime",
+        "width": 160
+      }
+    ],
+    "defaultSort": {
+      "key": "created_at",
+      "dir": "desc"
+    }
+  }
+}

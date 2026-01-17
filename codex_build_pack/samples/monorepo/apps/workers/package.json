@@ -1,0 +1,26 @@
+{
+  "name": "@essay/workers",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/worker.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@essay/shared": "workspace:*",
+    "@temporalio/client": "^1.11.0",
+    "@temporalio/worker": "^1.11.0",
+    "@temporalio/workflow": "^1.11.0",
+    "@essay/contracts": "workspace:*",
+    "@essay/db-app": "workspace:*",
+    "@essay/db-vector": "workspace:*"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.6.0",
+    "eslint": "^9.0.0",
+    "vitest": "^2.0.0"
+  }
+}
